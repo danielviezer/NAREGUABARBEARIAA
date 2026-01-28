@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Controle Barbearia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  background:#000;
+  color:#fff;
+  font-family:system-ui;
+  padding:16px;
+}
+.container{max-width:700px;margin:auto}
+.card{
+  background:#0d0d0d;
+  border:1px solid #222;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:16px;
+}
+h1{text-align:center}
+label{font-size:13px;color:#aaa}
+input,select,button{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid #222;
+  background:#000;
+  color:#fff;
+  margin-top:6px;
+  margin-bottom:12px;
+}
+button{
+  background:#fff;
+  color:#000;
+  font-weight:bold;
+  cursor:pointer;
+}
+.consumos{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.consumos label{
+  border:1px solid #222;
+  padding:6px 12px;
+  border-radius:20px;
+  cursor:pointer;
+  font-size:13px;
+}
+.consumos input{display:none}
+.consumos input:checked + span{
+  background:#fff;
+  color:#000;
+  padding:4px 10px;
+  border-radius:20px;
+}
+.registro{
+  border-bottom:1px solid #222;
+  padding:10px 0;
+}
+.registro button{
+  background:#000;
+  color:#fff;
+  border:1px solid #444;
+  margin-top:8px;
+}
+.toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#fff;
+  color:#000;
+  padding:12px 18px;
+  border-radius:20px;
+  font-weight:bold;
+  opacity:0;
+  transition:.3s;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>💈 Controle Barbearia</h1>
+
+<div class="card">
+  <label>Barbeiro</label>
+  <select id="barbeiro">
+    <option>Veiga</option>
+    <option>Adalberto</option>
+    <option>Camargo</option>
+  </select>
+
+  <label>Cliente</label>
+  <input id="cliente" placeholder="Nome do cliente">
+
+  <label>Serviço</label>
+  <select id="servico">
+    <option value="40">Barba - R$ 40</option>
+    <option value="45">Cabelo - R$ 45</option>
+    <option value="45">Navalhado - R$ 45</option>
+    <option value="10">Sobrancelha - R$ 10</option>
+    <option value="10">Pezinho - R$ 10</option>
+    <option value="70">Progressiva - R$ 70</option>
+    <option value="220">Nevou com corte - R$ 220</option>
+    <option value="180">Luzes com corte - R$ 180</option>
+    <option value="25">Cabelo só máquina - R$ 25</option>
+    <option value="80">Cabelo + Barba - R$ 80</option>
+    <option value="50">Barboterapia - R$ 50</option>
+    <option value="80">Cabelo + Barba + Sobrancelha - R$ 80</option>
+    <option value="140">Luzes - R$ 140</option>
+    <option value="15">Pigmentação - R$ 15</option>
+    <option value="35">Limpeza de pele - R$ 35</option>
+  </select>
+
+  <label>Data</label>
+  <input type="date" id="data">
+
+  <label>Consumo (opcional)</label>
+  <div class="consumos">
+    <label><input type="checkbox" value="Coca"><span>Coca</span></label>
+    <label><input type="checkbox" value="Água"><span>Água</span></label>
+    <label><input type="checkbox" value="Monster"><span>Monster</span></label>
+    <label><input type="checkbox" value="Batata"><span>Batata</span></label>
+  </div>
+
+  <label>Valor (R$)</label>
+  <input type="number" id="valor">
+
+  <button onclick="salvar()">Salvar</button>
+</div>
+
+<div class="card">
+  <h3>📊 Semana</h3>
+  <div id="semana"></div>
+</div>
+
+<div class="card">
+  <h3>📊 Mês</h3>
+  <div id="mes"></div>
+</div>
+
+<div class="card">
+  <h3>📋 Registros</h3>
+  <div id="lista"></div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const barbeiro = document.getElementById("barbeiro");
+const cliente = document.getElementById("cliente");
+const servico = document.getElementById("servico");
+const valor = document.getElementById("valor");
+const data = document.getElementById("data");
+
+const lista = document.getElementById("lista");
+const semana = document.getElementById("semana");
+const mes = document.getElementById("mes");
+
+let registros = JSON.parse(localStorage.getItem("registros")) || [];
+
+servico.addEventListener("change", ()=>{
+  valor.value = servico.value;
+});
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.innerText=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+function salvar(){
+  if(!cliente.value || !valor.value || !data.value){
+    toast("Preenche tudo 👊");
+    return;
+  }
+
+  const consumo = [...document.querySelectorAll(".consumos input:checked")]
+    .map(c => c.value);
+
+  registros.push({
+    id: Date.now(),
+    barbeiro: barbeiro.value,
+    cliente: cliente.value,
+    servico: servico.options[servico.selectedIndex].text,
+    valor: Number(valor.value),
+    data: data.value,
+    consumo
+  });
+
+  localStorage.setItem("registros", JSON.stringify(registros));
+  toast("Salvo 💈");
+
+  cliente.value="";
+  valor.value="";
+  document.querySelectorAll(".consumos input").forEach(c=>c.checked=false);
+
+  mostrar();
+}
+
+function excluir(id){
+  if(confirm("Deseja apagar esse registro?")){
+    registros = registros.filter(r=>r.id!==id);
+    localStorage.setItem("registros", JSON.stringify(registros));
+    mostrar();
+  }
+}
+
+function mostrar(){
+  lista.innerHTML="";
+  semana.innerHTML="";
+  mes.innerHTML="";
+
+  const hoje = new Date();
+  const inicioSemana = new Date(hoje);
+  inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+
+  let totalSemana={Veiga:0,Adalberto:0,Camargo:0};
+  let totalMes={Veiga:0,Adalberto:0,Camargo:0};
+
+  registros.forEach(r=>{
+    const d = new Date(r.data);
+
+    if(d >= inicioSemana) totalSemana[r.barbeiro]+=r.valor;
+    if(d.getMonth()===hoje.getMonth() && d.getFullYear()===hoje.getFullYear())
+      totalMes[r.barbeiro]+=r.valor;
+
+    lista.innerHTML+=`
+      <div class="registro">
+        <b>${r.cliente}</b><br>
+        ${r.servico}<br>
+        ${r.barbeiro} | R$ ${r.valor}<br>
+        📅 ${r.data}<br>
+        ${r.consumo.length ? "🥤 " + r.consumo.join(", ") : ""}
+        <br>
+        <button onclick="excluir(${r.id})">Excluir</button>
+      </div>
+    `;
+  });
+
+  semana.innerHTML=`
+    Veiga: R$ ${totalSemana.Veiga}<br>
+    Adalberto: R$ ${totalSemana.Adalberto}<br>
+    Camargo: R$ ${totalSemana.Camargo}
+  `;
+
+  mes.innerHTML=`
+    Veiga: R$ ${totalMes.Veiga}<br>
+    Adalberto: R$ ${totalMes.Adalberto}<br>
+    Camargo: R$ ${totalMes.Camargo}
+  `;
+}
+
+mostrar();
+</script>
+
+</body>
+</html>
